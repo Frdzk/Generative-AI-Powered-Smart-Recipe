@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mau Makan Apa Hari Ini?</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mau Makan Apa Hari Ini?</h1>
+            <div class="search-bar">
+                <input type="text" placeholder="Boleh dicek dulu...">
+                <button aria-label="Cari"><i class="fas fa-search"></i></button>
+            </div>
+        </header>
+
+        <div id="loading-indicator" class="hidden">
+            <div class="spinner"></div>
+            <p>Sedang meracik resep untukmu...</p>
+        </div>
+
+        <section id="rekomendasi-awal">
+            <h2>Makanan?</h2>
+            <div class="carousel-wrapper">
+                <div class="carousel makanan-carousel">
+                    <div class="carousel-item makanan-1"></div>
+                    <div class="carousel-item makanan-2"></div>
+                    <div class="carousel-item makanan-3"></div>
+                    <div class="carousel-item makanan-4"></div>
+                    <div class="carousel-item makanan-5"></div>
+                </div>
+            </div>
+
+            <h2>Minuman?</h2>
+            <div class="carousel-wrapper">
+                <div class="carousel minuman-carousel">
+                    <div class="carousel-item minuman-1"></div>
+                    <div class="carousel-item minuman-2"></div>
+                    <div class="carousel-item minuman-3"></div>
+                    <div class="carousel-item minuman-4"></div>
+                    <div class="carousel-item minuman-5"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="hasil-pencarian" class="hidden">
+            <h2>Hasil Pencarian</h2>
+            <div class="resep-grid"></div>
+            <button class="kembali-btn" data-tujuan="rekomendasi-awal">&larr; Kembali ke Awal</button>
+        </section>
+
+        <section id="detail-resep" class="hidden">
+            <div class="detail-container">
+                <div class="detail-image"></div>
+                <div class="detail-info">
+                    <h3>Nama Makanan/Minuman Detail</h3>
+                    <p class="deskripsi-detail">Deskripsi lengkap makanan atau minuman.</p>
+
+                    <div class="porsi-form">
+                        <label for="input-porsi">Sesuaikan Porsi:</label>
+                        <input type="text" id="input-porsi" placeholder="Contoh: 2 orang">
+                        <button id="sesuaikan-porsi-btn">Sesuaikan</button>
+                    </div>
+                    <div id="loading-porsi" class="hidden">
+                        <div class="spinner-kecil"></div> Sedang menghitung ulang...
+                    </div>
+
+                    <h4>Bahan-bahan:</h4>
+                    <ul class="bahan-list"></ul>
+                    <h4>Langkah Pembuatan:</h4>
+                    <ol class="langkah-list"></ol>
+                </div>
+            </div>
+            <button class="kembali-btn" data-tujuan="hasil-pencarian">&larr; Kembali ke Hasil Pencarian</button>
+        </section>
+    </div>
+
+    <script>
+        const sections = document.querySelectorAll('section');
+        const searchButton = document.querySelector('.search-bar button');
+        const searchInput = document.querySelector('.search-bar input');
+        const kembaliButtons = document.querySelectorAll('.kembali-btn');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const resepGrid = document.querySelector('#hasil-pencarian .resep-grid');
+        const sesuaikanPorsiBtn = document.getElementById('sesuaikan-porsi-btn');
+        const porsiInput = document.getElementById('input-porsi');
+        const loadingPorsi = document.getElementById('loading-porsi');
+
+        let resepDataCache = [];
+        let resepAktif = null; 
+        const fallbackImage = "/static/placeholder-makanan.jpg";
+
+        function showSection(id) {
+            loadingIndicator.classList.add('hidden');
+            sections.forEach(section => {
+                section.classList.toggle('hidden', section.id !== id);
+            });
+        }
+
+        function updateDaftarBahan(daftarBahan) {
+            const bahanList = document.querySelector('#detail-resep .bahan-list');
+            bahanList.innerHTML = ''; 
+            daftarBahan.forEach(bahan => {
+                const li = document.createElement('li');
+                li.textContent = bahan;
+                bahanList.appendChild(li);
+            });
+        }
+
+        function tampilkanDetailResep(resepId) {
+            const resep = resepDataCache.find(r => r.id === resepId);
+            if (!resep) return;
+
+            resepAktif = resep; 
+
+            const detailContainer = document.querySelector('#detail-resep .detail-container');
+            const detailImageDiv = detailContainer.querySelector('.detail-image');
+            const detailInfo = detailContainer.querySelector('.detail-info');
+
+            detailImageDiv.innerHTML = `<img src="${resep.gambar_url}" alt="${resep.nama_resep}" onerror="this.onerror=null; this.src='${fallbackImage}';">`;
+            detailInfo.querySelector('h3').textContent = resep.nama_resep;
+            detailInfo.querySelector('.deskripsi-detail').textContent = resep.deskripsi;
+            
+            updateDaftarBahan(resep.bahan);
+
+            const langkahList = detailInfo.querySelector('.langkah-list');
+            langkahList.innerHTML = '';
+            resep.langkah_langkah.forEach(langkah => {
+                const li = document.createElement('li');
+                li.textContent = langkah;
+                langkahList.appendChild(li);
+            });
+
+            porsiInput.value = '';
+            showSection('detail-resep');
+        }
+
+        kembaliButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const tujuan = button.getAttribute('data-tujuan');
+                showSection(tujuan);
+            });
+        });
+
+        // Fitur Klik Cari
+        searchButton.addEventListener('click', async function() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                alert('Silakan masukkan nama makanan atau minuman.');
+                return;
+            }
+
+            loadingIndicator.classList.remove('hidden');
+            sections.forEach(section => section.classList.add('hidden'));
+            resepGrid.innerHTML = '';
+            resepDataCache = [];
+
+            try {
+                const response = await fetch('/generate-resep', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Gagal mengambil data resep.');
+                }
+                
+                const resepArray = await response.json();
+                resepDataCache = resepArray;
+
+                resepArray.forEach(resep => {
+                    const resepCardHTML = `
+                        <div class="resep-card" data-resep-id="${resep.id}">
+                            <img class="resep-card-bg" 
+                                src="${resep.gambar_url}" 
+                                alt="${resep.nama_resep}" 
+                                onerror="this.onerror=null; this.src='${fallbackImage}';">
+                            <div class="resep-card-overlay"></div>
+                            <div class="resep-info">
+                                <h3>${resep.nama_resep}</h3>
+                                <p>${resep.deskripsi}</p>
+                                <a href="#" class="lihat-resep-btn">Lihat Resep &rarr;</a>
+                            </div>
+                        </div>
+                    `;
+                    resepGrid.innerHTML += resepCardHTML;
+                });
+                
+                showSection('hasil-pencarian');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan: ' + error.message);
+                showSection('rekomendasi-awal');
+            }
+        });
+
+        // Fitur Enter untuk Pencarian
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+
+        resepGrid.addEventListener('click', function(e) {
+            const card = e.target.closest('.resep-card');
+            if (card) {
+                e.preventDefault();
+                const resepId = parseInt(card.dataset.resepId);
+                tampilkanDetailResep(resepId);
+            }
+        });
+
+        // Fitur Klik Sesuaikan Porsi
+        sesuaikanPorsiBtn.addEventListener('click', async function() {
+            const porsiBaru = porsiInput.value.trim();
+            if (!porsiBaru) {
+                alert('Silakan masukkan porsi yang diinginkan.');
+                return;
+            }
+            if (!resepAktif) {
+                alert('Resep aktif tidak ditemukan.');
+                return;
+            }
+
+            loadingPorsi.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/sesuaikan-porsi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        resep_asli: resepAktif,
+                        porsi_baru: porsiBaru
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Gagal menyesuaikan porsi.');
+                }
+
+                const hasil = await response.json();
+                if (hasil.bahan_baru) {
+                    updateDaftarBahan(hasil.bahan_baru);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan: ' + error.message);
+            } finally {
+                loadingPorsi.classList.add('hidden');
+            }
+        });
+
+        // Fitur Enter untuk Sesuaikan Porsi
+        porsiInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                sesuaikanPorsiBtn.click();
+            }
+        });
+
+        function setupInfiniteCarousel(carouselSelector) {
+            const carousel = document.querySelector(carouselSelector);
+            if (!carousel) return;
+            const carouselWrapper = carousel.parentElement;
+            const items = Array.from(carousel.children);
+            items.forEach(item => {
+                const clone = item.cloneNode(true);
+                carousel.appendChild(clone);
+            });
+            const speed = 0.5;
+            let position = 0;
+            let animationFrameId;
+            function scroll() {
+                position -= speed;
+                if (Math.abs(position) >= carousel.scrollWidth / 2) {
+                    position = 0;
+                }
+                carousel.style.transform = `translateX(${position}px)`;
+                animationFrameId = requestAnimationFrame(scroll);
+            }
+            scroll();
+            carouselWrapper.addEventListener('mouseenter', () => cancelAnimationFrame(animationFrameId));
+            carouselWrapper.addEventListener('mouseleave', () => scroll());
+        }
+
+        setupInfiniteCarousel('.makanan-carousel');
+        setupInfiniteCarousel('.minuman-carousel');
+        showSection('rekomendasi-awal');
+    </script>
+</body>
+</html>
