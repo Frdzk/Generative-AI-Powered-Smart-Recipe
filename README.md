@@ -1,27 +1,34 @@
-# Web Resep Cerdas Berbasis Generative AI
+# Generative AI-Powered Smart Recipe Web Application
 
-Aplikasi web berbasis Flask dan Google Gemini API untuk mencari resep makanan serta menyesuaikan takaran bahan berdasarkan jumlah porsi yang diinginkan.
+A web application built with Flask and the Google Gemini API that generates food recipes and dynamically adjusts ingredient quantities based on the desired serving size.
 
-## Fitur
-- Generate resep menggunakan AI
-- Penyesuaian porsi otomatis
-- Detail resep makanan
+## Features
+- AI-powered recipe generation
+- Automatic serving size adjustment
+- Detailed recipe information
 - Responsive UI
 
-## Teknologi
+## Technologies
 - Python
 - Flask
 - HTML, CSS, JavaScript
 - Google Gemini API
 
-## Cara Menjalankan
+## Getting Started
+
+Install the required dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
+
+Run the application:
+
+```bash
 python app.py
 ```
 
-Buat file `.env`:
+Create a .env file in the project root directory and add your Gemini API key:
 
 ```env
 GEMINI_API_KEY=your_api_key_here
