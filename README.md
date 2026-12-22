@@ -6,7 +6,6 @@ A web application built with Flask and the Google Gemini API that generates food
 - AI-powered recipe generation
 - Automatic serving size adjustment
 - Detailed recipe information
-- Responsive UI
 
 ## Technologies
 - Python
